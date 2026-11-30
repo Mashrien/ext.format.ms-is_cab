@@ -1,0 +1,11 @@
+The Microsoft folder decoders in Native/vendor are unmodified sources from
+Stuart Caie's libmspack (LGPL-2.1), commit 8f2a2a91ae2d12f985a196d481962ca4731f0f4d.
+https://github.com/kyz/libmspack
+Their license is in Native/vendor/LICENSE. Both the decoder sources and the
+native link/build instructions are provided here for rebuilding the library.
+
+InstallShield wire layout reference: the MIT-licensed unshield project,
+https://github.com/twogood/unshield at 3914dffb32ad05ebcb3e7f64a033e69b59127f47.
+The plugin implements that container I/O in C#. No unshield binary is bundled.
+MNX plugin ABI support is adapted from Mashrien/ext.format.xbox-scarlett,
+GPL-3.0-only. NativeAOT runtime notices are included in the project notices.

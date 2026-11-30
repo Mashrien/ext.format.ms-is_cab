@@ -1,0 +1,33 @@
+name: Native cabinet plugin
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, rid: linux-x64 }
+          - { os: windows-2022, rid: win-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish Linux x64
+        if: runner.os == 'Linux'
+        run: ./build.sh linux-x64 "$RUNNER_TEMP/plugin"
+      - name: Publish Windows x64
+        if: runner.os == 'Windows'
+        run: ./build.ps1 win-x64 "$env:RUNNER_TEMP/plugin"
+      - name: Basic cabinet I/O
+        shell: pwsh
+        run: python tests/basic_io.py "$env:RUNNER_TEMP/plugin/ext.format.ms-is_cab.mnxp"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.rid }}
+          path: ${{ runner.temp }}/plugin/*.mnxp
+          if-no-files-found: error
