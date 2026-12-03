@@ -20,8 +20,8 @@ class Plugin:
 
     def request(self, operation, archive, **options):
         message = json.dumps(dict(operation=operation, archivePath=str(archive),
-                                  hostVersion="2.1.3", minPluginVersion="1.0.0",
-                                  maxPluginVersion="1.0.999", **options)).encode()
+                                  hostVersion="3.0.0", minPluginVersion="1.0.0",
+                                  maxPluginVersion="2.0.999", **options)).encode()
         pointer, length = c.c_void_p(), c.c_int()
         assert self.call(message, len(message), None, None, c.byref(pointer), c.byref(length)) == 0
         try:

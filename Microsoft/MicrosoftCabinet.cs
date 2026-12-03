@@ -1,5 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 using static Mnx.Cabinets.CabinetBinary;
 
 namespace Mnx.Cabinets;
@@ -88,11 +91,29 @@ internal static class MicrosoftCabinet {
 
     internal static uint Checksum(ReadOnlySpan<byte> data, int plain) {
         uint checksum = (uint)data.Length | ((uint)plain << 16);
+        // CAB XORs little-endian words; CRC32 instructions implement a different checksum.
+        if (BitConverter.IsLittleEndian && Vector128.IsHardwareAccelerated && data.Length >= 16) {
+            Vector128<uint> words = Vector128<uint>.Zero;
+            if (Avx2.IsSupported && data.Length >= 32) {
+                Vector256<uint> wideWords = Vector256<uint>.Zero;
+                while (data.Length >= 32) {
+                    wideWords ^= Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(data)).AsUInt32();
+                    data = data[32..];
+                    }
+                words = wideWords.GetLower() ^ wideWords.GetUpper();
+                }
+            while (data.Length >= 16) {
+                words ^= Vector128.LoadUnsafe(ref MemoryMarshal.GetReference(data)).AsUInt32();
+                data = data[16..];
+                }
+            checksum ^= words.GetElement(0) ^ words.GetElement(1) ^ words.GetElement(2) ^ words.GetElement(3);
+            }
         while (data.Length >= 4) {
             checksum ^= BinaryPrimitives.ReadUInt32LittleEndian(data);
             data = data[4..];
             }
         uint tail = 0;
+        // The final one to three bytes use the opposite packing order from complete words.
         foreach (byte value in data) { tail = (tail << 8) | value; }
         return checksum ^ tail;
         }

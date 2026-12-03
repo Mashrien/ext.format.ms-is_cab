@@ -1,4 +1,7 @@
 using System.IO.Compression;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 using System.Security.Cryptography;
 
 namespace Mnx.Cabinets;
@@ -6,6 +9,8 @@ namespace Mnx.Cabinets;
 // Each compressed chunk is a separate raw DEFLATE stream. The MD5 covers
 // the full expanded file and is verified when the caller reaches its end.
 internal sealed class InstallShieldMember : SequentialStream {
+    private const int ObfuscationPeriod = 71;
+    private static readonly byte[] ObfuscationPositions = CreateObfuscationPositions();
     private readonly Stream _data;
     private readonly long _size;
     private readonly int _flags;
@@ -111,13 +116,49 @@ internal sealed class InstallShieldMember : SequentialStream {
         long start = _data.Position;
         int length = (int)Math.Min(target.Length, _data.Length - start);
         _data.ReadExactly(target[..length]);
-        if ((_flags & 2) != 0) {
-            for (int i = 0; i < length; i++) {
-                int value = target[i] ^ 0xd5;
-                target[i] = unchecked((byte)(((value >> 2) | (value << 6)) - ((start + i) % 71)));
+        if ((_flags & 2) != 0) { DecodePacked(target[..length], start); }
+        return length;
+        }
+
+    private static void DecodePacked(Span<byte> data, long start) {
+        // Derive the phase from the stream position: legacy block scans can seek backwards.
+        int position = (int)(start % ObfuscationPeriod);
+        if (Avx2.IsSupported) {
+            Vector256<byte> xorMask = Vector256.Create((byte)0xd5);
+            Vector256<ushort> lowMask = Vector256.Create((ushort)0x3f3f);
+            Vector256<ushort> highMask = Vector256.Create((ushort)0xc0c0);
+            while (data.Length >= 32) {
+                Vector256<byte> value = Avx2.Xor(Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(data)), xorMask);
+                // Word shifts plus byte masks implement eight-bit rotation without cross-byte bits.
+                Vector256<ushort> rotated = Avx2.Or(
+                    Avx2.And(Avx2.ShiftRightLogical(value.AsUInt16(), 2), lowMask),
+                    Avx2.And(Avx2.ShiftLeftLogical(value.AsUInt16(), 6), highMask)
+                    );
+                Vector256<byte> positions = Vector256.LoadUnsafe(ref MemoryMarshal.GetArrayDataReference(ObfuscationPositions), (nuint)position);
+                Avx2.Subtract(rotated.AsByte(), positions).StoreUnsafe(ref MemoryMarshal.GetReference(data));
+                data = data[32..];
+                position += 32;
+                if (position >= ObfuscationPeriod) {
+                    position -= ObfuscationPeriod;
+                    }
                 }
             }
-        return length;
+        for (int index = 0; index < data.Length; index++) {
+            int value = data[index] ^ 0xd5;
+            data[index] = unchecked((byte)(((value >> 2) | (value << 6)) - position));
+            if (++position == ObfuscationPeriod) {
+                position = 0;
+                }
+            }
+        }
+
+    private static byte[] CreateObfuscationPositions() {
+        // Extend one period so an unaligned 32-byte load can cross its end safely.
+        byte[] positions = new byte[ObfuscationPeriod + 31];
+        for (int index = 0; index < positions.Length; index++) {
+            positions[index] = (byte)(index % ObfuscationPeriod);
+            }
+        return positions;
         }
 
     protected override void Dispose(bool disposing) {

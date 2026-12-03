@@ -8,7 +8,7 @@ internal static unsafe class NativeExports {
     internal const PluginActions ReadActions = PluginActions.Extract | PluginActions.ReadEntry | PluginActions.StreamEntry;
     internal const PluginActions AllActions = ReadActions | PluginActions.Add | PluginActions.Replace | PluginActions.Delete | PluginActions.Create;
     private static readonly PluginFormat Format = new PluginFormat(
-        "ms-is-cab", "Microsoft / InstallShield Cabinet", "1.0.0", "2.1.3", "2.1.999",
+        "ms-is-cab", "Microsoft / InstallShield Cabinet", "2.0.0", "2.1.3", "3.0.999",
         [".cab", ".iscab"],
         [new PluginFormatVersion("1.3", "4D534346", AllActions),
          new PluginFormatVersion("6.0", "49536328", AllActions)],

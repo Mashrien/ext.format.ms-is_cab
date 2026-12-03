@@ -4,7 +4,9 @@
 
 ## Install
 
-Download **one .mnxp** for [Linux x64 or Windows x64](https://github.com/Mashrien/ext.format.ms-is_cab/releases). Open **Help → Open Plugins Dir** in MNXArchiver, copy the download there as `ext.format.ms-is_cab.mnxp`, then restart. **Help → About** will show **Microsoft / InstallShield Cabinet**. Use MNXArchiver 2.1.3 or newer in the 2.1 series. The plugin includes its runtime and codecs.
+Download **one .mnxp** for [Linux x64 or Windows x64](https://github.com/Mashrien/ext.format.ms-is_cab/releases). Open **Help → Open Plugins Dir** in MNXArchiver, copy the download there as `ext.format.ms-is_cab.mnxp`, then restart. **Help → About** will show **Microsoft / InstallShield Cabinet**. Plugin 2.0.0 works with MNXArchiver 3.0, or a host from 2.1.3 onward configured to accept plugin version 2.0. The plugin includes its runtime and codecs and retains ABI 1.
+
+The default Linux x64 and Windows x64 builds require an **x86-64-v3 CPU and OS support for AVX2** (including the tier's BMI1/2, FMA, F16C, LZCNT, MOVBE and related requirements). AVX-512 is not required or targeted. Older CPUs need a build with a lower instruction-set target.
 
 ## Create a cabinet
 
@@ -38,8 +40,12 @@ Requires the .NET 10 SDK and CMake. Linux needs Clang, a system linker and the N
 
 The default output is `../MNX_Builds/ext.format.ms-is_cab/<runtime>/ext.format.ms-is_cab.mnxp`. Both scripts accept an output directory as the second argument.
 
+For `linux-x64` and `win-x64`, NativeAOT defaults to `IlcInstructionSet=x86-64-v3`. Explicit MSBuild overrides are respected; for a portable x64 build, supply `-p:IlcInstructionSet=baseline` to `dotnet publish` with the usual codec-library and runtime arguments. Other runtime identifiers, including ARM64, keep their existing defaults. The checksum and InstallShield transforms retain scalar fallbacks.
+
 `Microsoft/` contains the CAB catalogue, writer and folder streaming code. `InstallShield/` handles volumes, directory tables, file records and installer-preserving edits. `Native/` contains the statically linked libmspack decoders. `NativeExports.cs` exposes MNX plugin ABI 1.
 
 To run the basic create/list/extract/add/replace/delete check, pass the built module to `python tests/basic_io.py /path/to/ext.format.ms-is_cab.mnxp`. The test creates its inputs in a temporary directory.
+
+For focused managed checksum/obfuscation parity checks without publishing a native module, run `dotnet run --project tests/cpu/CpuParity.csproj -c Release`. Set `DOTNET_EnableAVX2=0` to exercise the 128-bit checksum and scalar InstallShield paths, or `DOTNET_EnableHWIntrinsic=0` for scalar-only coverage. Add `-- --benchmark` with `DOTNET_TieredCompilation=0` for a short comparison with the original scalar loops; these timings measure the kernels, not complete archive operations.
 
 [Microsoft cabinet specification](https://download.microsoft.com/download/4/D/A/4DA14F27-B4EF-4170-A6E6-5B1EF85B1BAA/%5BMS-CAB%5D.pdf) · [Revenera cabinet overview](https://docs.revenera.com/installshield26helplib/helplibrary/IsCabViewOverview.htm) · [Source credits](THIRD-PARTY.txt) · [GPL-3.0-only](LICENSE)

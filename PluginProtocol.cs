@@ -70,8 +70,8 @@ internal static class PluginProtocol {
     internal const int MaxPathDepth = 128;
     internal const int MaxPathComponent = 255;
     internal static string HostVersion => typeof(PluginProtocol).Assembly.GetName().Version!.ToString(3);
-    internal const string MinPluginVersion = "1.0.0";
-    internal const string MaxPluginVersion = "1.0.999";
+    internal const string MinPluginVersion = "2.0.0";
+    internal const string MaxPluginVersion = "2.0.999";
 
     internal static bool Supports(string value, string minimum, string maximum) {
         if (!Version.TryParse(value, out Version? version)) {

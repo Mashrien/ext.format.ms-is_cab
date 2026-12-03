@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <RootNamespace>Mnx.Cabinets</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -11,6 +11,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(IlcInstructionSet)' == '' and ('$(RuntimeIdentifier)' == 'linux-x64' or '$(RuntimeIdentifier)' == 'win-x64')">
+    <IlcInstructionSet>x86-64-v3</IlcInstructionSet>
   </PropertyGroup>
   <ItemGroup>
     <DirectPInvoke Include="mnxcabcodec" />
