@@ -49,3 +49,7 @@ To run the basic create/list/extract/add/replace/delete check, pass the built mo
 For focused managed checksum/obfuscation parity checks without publishing a native module, run `dotnet run --project tests/cpu/CpuParity.csproj -c Release`. Set `DOTNET_EnableAVX2=0` to exercise the 128-bit checksum and scalar InstallShield paths, or `DOTNET_EnableHWIntrinsic=0` for scalar-only coverage. Add `-- --benchmark` with `DOTNET_TieredCompilation=0` for a short comparison with the original scalar loops; these timings measure the kernels, not complete archive operations.
 
 [Microsoft cabinet specification](https://download.microsoft.com/download/4/D/A/4DA14F27-B4EF-4170-A6E6-5B1EF85B1BAA/%5BMS-CAB%5D.pdf) · [Revenera cabinet overview](https://docs.revenera.com/installshield26helplib/helplibrary/IsCabViewOverview.htm) · [Source credits](THIRD-PARTY.txt) · [GPL-3.0-only](LICENSE)
+
+## Host compatibility and build numbering
+
+This revision targets MNXArchiver **3.1** and `mnx` **1.4** (host contract 3.1). `mnxi` does not load archive modules. Release 2.1.0 uses an automatically incremented fourth version component from `BuildNumber.txt`; the native descriptor reports that exact assembly version. A normal project build or publish reserves a new counter. Set `PluginBuildNumber` explicitly only when reproducing an already reserved release across platforms.
